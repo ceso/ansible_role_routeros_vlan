@@ -1,0 +1,72 @@
+---
+# roles/ansible_role_routeros_vlan/molecule/default/verify.yml
+
+- name: Verify
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api }}"
+  tasks:
+    - name: verify | Read bridges
+      community.routeros.api_info:
+        path: interface bridge
+        hide_defaults: false
+      register: __molecule_bridge_result
+
+    - name: verify | Check VLAN bridge
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_result['result'] | map(attribute='name') == ['BR_VLAN']
+          - __molecule_bridge_result['result'][0]['vlan-filtering']
+          - __molecule_bridge_result['result'][0]['ingress-filtering']
+          - __molecule_bridge_result['result'][0]['frame-types'] == 'admit-only-vlan-tagged'
+          - __molecule_bridge_result['result'][0]['protocol-mode'] == 'none'
+          - __molecule_bridge_result['result'][0]['dhcp-snooping']
+          - not __molecule_bridge_result['result'][0]['disabled']
+
+    - name: verify | Read bridge ports
+      community.routeros.api_info:
+        path: interface bridge port
+        hide_defaults: false
+      register: __molecule_bridge_port_result
+
+    - name: verify | Check bridge ports
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_port_result['result'] | map(attribute='interface') == ['ether2', 'ether3']
+          - __molecule_bridge_port_result['result'][0]['pvid'] == 666
+          - __molecule_bridge_port_result['result'][0]['frame-types'] == 'admit-only-vlan-tagged'
+          - __molecule_bridge_port_result['result'][0]['ingress-filtering']
+          - __molecule_bridge_port_result['result'][0]['trusted']
+          - __molecule_bridge_port_result['result'][1]['pvid'] == 310
+          - __molecule_bridge_port_result['result'][1]['frame-types'] == 'admit-only-untagged-and-priority-tagged'
+          - __molecule_bridge_port_result['result'][1]['ingress-filtering']
+          - not __molecule_bridge_port_result['result'][1]['trusted']
+
+    - name: verify | Read VLAN table
+      community.routeros.api_info:
+        path: interface bridge vlan
+        hide_defaults: false
+      register: __molecule_bridge_vlan_result
+
+    - name: verify | Check VLAN table
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_vlan_result['result'] | map(attribute='vlan-ids') == [310, 320]
+          - __molecule_bridge_vlan_result['result'][0]['tagged'] == 'BR_VLAN,ether2'
+          - __molecule_bridge_vlan_result['result'][0]['untagged'] == 'ether3'
+          - __molecule_bridge_vlan_result['result'][1]['tagged'] == 'BR_VLAN,ether2'
+          - __molecule_bridge_vlan_result['result'][1]['untagged'] == ''
+
+    - name: verify | Read VLAN interfaces
+      community.routeros.api_info:
+        path: interface vlan
+        hide_defaults: false
+      register: __molecule_vlan_interface_result
+
+    - name: verify | Check no VLAN interface exists
+      ansible.builtin.assert:
+        that:
+          - __molecule_vlan_interface_result['result'] | length == 0
+
+# eof

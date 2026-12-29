@@ -1,0 +1,18 @@
+---
+# roles/ansible_role_routeros_vlan/vars/main.yml
+
+# VLAN bridge
+__routeros_vlan_bridge_name: "BR_VLAN"
+__routeros_vlan_blackhole_pvid: 666
+
+# VLAN interfaces
+# * The role only removes VLAN interfaces with these names, their addresses and the addresses of removed interfaces
+__routeros_vlan_interface_name_regex: "^VLAN[0-9]+_"
+__routeros_vlan_address_interface_regex: "^(VLAN[0-9]+_|[*][0-9A-F]+$)"
+
+# Interface lists
+__routeros_vlan_list_name: "VLAN"
+__routeros_vlan_internet_access_list_name: "IFL_T_LAN_INTERNET_ACCESS"
+__routeros_vlan_dhcp_clients_list_name: "IFL_T_LAN_DHCP_CLIENTS"
+
+# eof

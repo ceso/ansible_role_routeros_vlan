@@ -1,0 +1,62 @@
+---
+# roles/ansible_role_routeros_vlan/defaults/main.yml
+
+# Control Flow
+# @var routeros_vlan_configure_dhcp_snooping:description: >
+# Drop DHCP server replies on every bridge port without `trusted: true`
+# Turns off the fast path of the bridge
+# @end
+routeros_vlan_configure_dhcp_snooping: true
+
+# Reserved ports
+# @var routeros_vlan_management_ports:description: MGMT and LocalOOB ports, required. Refused in the VLAN bridge
+routeros_vlan_management_ports: []
+# @var routeros_vlan_wan_port:description: Port of the internet connection, only on a device with a WAN. Refused in the VLAN bridge
+routeros_vlan_wan_port: ""
+
+# Bridge
+# @var routeros_vlan_trunk_ports:description: >
+# `/interface bridge port` RouterOS entries of the ports that carry tagged VLANs
+# The role sets `frame-types`, `hw`, `ingress-filtering` and the unused VLAN `666` as `pvid`, they are not set in the list
+# An entry removed from the list is removed from the device
+# @end
+routeros_vlan_trunk_ports: []
+# @var routeros_vlan_access_ports:description: >
+# `/interface bridge port` RouterOS entries of the ports of one VLAN, with that VLAN as `pvid`
+# The role sets `frame-types`, `hw` and `ingress-filtering`, they are not set in the list
+# An entry removed from the list is removed from the device
+# @end
+routeros_vlan_access_ports: []
+# @var routeros_vlan_bridge_vlans:description: >
+# `/interface bridge vlan` RouterOS entries
+# `BR_VLAN` is in `tagged` only for a VLAN with an address on the device
+# An entry removed from the list is removed from the device
+# @end
+routeros_vlan_bridge_vlans: []
+
+# VLAN interfaces
+# @var routeros_vlan_interfaces:description: >
+# `/interface vlan` RouterOS entries
+# Named `VLAN<ID>_<NAME>`, only on the router
+# An entry removed from the list is removed from the device
+# @end
+routeros_vlan_interfaces: []
+
+# Interface lists
+# @var routeros_vlan_interface_list_members:description: >
+# `/interface list member` RouterOS entries
+# Lists: `VLAN` (every VLAN), `IFL_T_LAN_INTERNET_ACCESS` (may reach the internet) and `IFL_T_LAN_DHCP_CLIENTS` (gets
+# addresses from the router)
+# An entry removed from the list is removed from the device
+# @end
+routeros_vlan_interface_list_members: []
+
+# IP addresses
+# @var routeros_vlan_addresses:description: >
+# `/ip address` RouterOS entries
+# With the prefix length
+# An entry removed from the list is removed from the device
+# @end
+routeros_vlan_addresses: []
+
+# eof

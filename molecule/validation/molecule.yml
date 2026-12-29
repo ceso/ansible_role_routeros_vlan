@@ -1,0 +1,70 @@
+---
+# roles/ansible_role_routeros_vlan/molecule/validation/molecule.yml
+
+# * Only runs the validations of the role, which need no RouterOS
+driver:
+  name: default
+
+platforms:
+  - name: routeros
+
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: "${MOLECULE_PROJECT_DIRECTORY}/.."
+  inventory:
+    host_vars:
+      routeros:
+        ansible_connection: local
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+        # * ether1 carries the login and is never configured
+        routeros_vlan_management_ports:
+          - "ether1"
+        routeros_vlan_trunk_ports:
+          - interface: "ether2"
+            bridge: "BR_VLAN"
+            trusted: true
+        routeros_vlan_access_ports:
+          - interface: "ether3"
+            bridge: "BR_VLAN"
+            pvid: 310
+            trusted: false
+        routeros_vlan_bridge_vlans:
+          - comment: "VLAN310_OFFICE"
+            bridge: "BR_VLAN"
+            vlan-ids: 310
+            tagged: "BR_VLAN,ether2"
+            untagged: "ether3"
+          - comment: "VLAN320_LAB"
+            bridge: "BR_VLAN"
+            vlan-ids: 320
+            tagged: "BR_VLAN,ether2"
+            untagged: ""
+        routeros_vlan_interfaces:
+          - name: "VLAN310_OFFICE"
+            interface: "BR_VLAN"
+            vlan-id: 310
+          - name: "VLAN320_LAB"
+            interface: "BR_VLAN"
+            vlan-id: 320
+        routeros_vlan_interface_list_members:
+          - list: "VLAN"
+            interface: "VLAN310_OFFICE"
+          - list: "IFL_T_LAN_INTERNET_ACCESS"
+            interface: "VLAN310_OFFICE"
+          - list: "VLAN"
+            interface: "VLAN320_LAB"
+          - list: "IFL_T_LAN_DHCP_CLIENTS"
+            interface: "VLAN320_LAB"
+        routeros_vlan_addresses:
+          - interface: "VLAN310_OFFICE"
+            address: "203.0.113.1/26"
+          - interface: "VLAN320_LAB"
+            address: "203.0.113.65/26"
+        routeros_vlan_wan_port: "ether4"
+
+scenario:
+  test_sequence:
+    - converge
+
+# eof

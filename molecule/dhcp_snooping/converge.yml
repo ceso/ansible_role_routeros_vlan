@@ -1,0 +1,16 @@
+---
+# roles/ansible_role_routeros_vlan/molecule/dhcp_snooping/converge.yml
+
+- name: Converge
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api }}"
+  roles:
+    - role: ansible_role_routeros_vlan
+      routeros_vlan_configure_dhcp_snooping: false
+      routeros_vlan_interfaces: []
+      routeros_vlan_interface_list_members: []
+      routeros_vlan_addresses: []
+
+# eof

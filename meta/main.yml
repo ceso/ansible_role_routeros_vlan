@@ -1,0 +1,20 @@
+---
+# roles/ansible_role_routeros_vlan/meta/main.yml
+
+galaxy_info:
+  author: ceso
+  description: VLAN bridge, VLAN interfaces, addresses and interface lists of RouterOS devices
+  license: MIT
+
+  min_ansible_version: "2.16"
+
+  galaxy_tags:
+    - routeros
+    - mikrotik
+    - vlan
+    - bridge
+    - networking
+
+dependencies: []
+
+# eof

@@ -1,0 +1,14 @@
+---
+# roles/ansible_role_routeros_vlan/tasks/address.yml
+
+# * The address of a removed VLAN interface stays on the device, with a broken reference such as *C as interface
+- name: address | Configure VLAN addresses
+  community.routeros.api_modify:
+    path: ip address
+    data: "{{ routeros_vlan_addresses }}"
+    handle_absent_entries: remove
+    restrict:
+      - field: interface
+        regex: "{{ __routeros_vlan_address_interface_regex }}"
+
+# eof

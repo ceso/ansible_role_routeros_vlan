@@ -1,0 +1,44 @@
+---
+# roles/ansible_role_routeros_vlan/molecule/vlan_remove/prepare.yml
+
+- name: Prepare
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api }}"
+  tasks:
+    - name: prepare | Configure two VLANs
+      ansible.builtin.include_role:
+        name: ansible_role_routeros_vlan
+
+    - name: prepare | Turn hardware offload and ingress filtering off on a port of the VLAN bridge
+      community.routeros.api_modify:
+        path: interface bridge port
+        data:
+          - interface: "ether2"
+            bridge: "BR_VLAN"
+            hw: false
+            ingress-filtering: false
+
+    - name: prepare | Add a port that is not in the list to the VLAN bridge
+      community.routeros.api_modify:
+        path: interface bridge port
+        data:
+          - interface: "ether4"
+            bridge: "BR_VLAN"
+            pvid: 310
+
+    - name: prepare | Create LocalOOB bridge
+      community.routeros.api_modify:
+        path: interface bridge
+        data:
+          - name: "BR_LOCALOOB"
+
+    - name: prepare | Give the LocalOOB bridge an address
+      community.routeros.api_modify:
+        path: ip address
+        data:
+          - interface: "BR_LOCALOOB"
+            address: "203.0.113.129/30"
+
+# eof

@@ -1,0 +1,35 @@
+---
+# roles/ansible_role_routeros_vlan/tasks/vlan_interface.yml
+
+- name: vlan_interface | Configure VLAN interfaces
+  community.routeros.api_modify:
+    path: interface vlan
+    data: "{{ routeros_vlan_interfaces }}"
+    handle_absent_entries: remove
+    restrict:
+      - field: name
+        regex: "{{ __routeros_vlan_interface_name_regex }}"
+
+# * Only the router uses these lists
+- name: vlan_interface | Configure VLAN interface lists
+  community.routeros.api_modify:
+    path: interface list
+    data:
+      - name: "{{ __routeros_vlan_list_name }}"
+      - name: "{{ __routeros_vlan_internet_access_list_name }}"
+      - name: "{{ __routeros_vlan_dhcp_clients_list_name }}"
+  when: routeros_vlan_interface_list_members | length > 0
+
+- name: vlan_interface | Configure members of the VLAN interface lists
+  community.routeros.api_modify:
+    path: interface list member
+    data: "{{ routeros_vlan_interface_list_members }}"
+    handle_absent_entries: remove
+    restrict:
+      - field: list
+        values:
+          - "{{ __routeros_vlan_list_name }}"
+          - "{{ __routeros_vlan_internet_access_list_name }}"
+          - "{{ __routeros_vlan_dhcp_clients_list_name }}"
+
+# eof

@@ -1,0 +1,21 @@
+---
+# roles/ansible_role_routeros_vlan/molecule/unknown_port/verify.yml
+
+- name: Verify
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api }}"
+  tasks:
+    - name: verify | Read bridge ports
+      community.routeros.api_info:
+        path: interface bridge port
+        hide_defaults: false
+      register: __molecule_bridge_port_result
+
+    - name: verify | Check no bridge port exists
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_port_result['result'] | length == 0
+
+# eof

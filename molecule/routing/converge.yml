@@ -1,0 +1,12 @@
+---
+# roles/ansible_role_routeros_vlan/molecule/routing/converge.yml
+
+- name: Converge
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api }}"
+  roles:
+    - role: ansible_role_routeros_vlan
+
+# eof

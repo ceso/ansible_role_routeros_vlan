@@ -1,0 +1,34 @@
+---
+# roles/ansible_role_routeros_vlan/meta/argument_specs.yml
+
+argument_specs:
+  main:
+    short_description: VLAN bridge, VLAN interfaces, addresses and interface lists of RouterOS devices
+    options:
+      routeros_vlan_configure_dhcp_snooping:
+        type: bool
+      routeros_vlan_management_ports:
+        type: list
+        elements: str
+      routeros_vlan_wan_port:
+        type: str
+      routeros_vlan_trunk_ports:
+        type: list
+        elements: dict
+      routeros_vlan_access_ports:
+        type: list
+        elements: dict
+      routeros_vlan_bridge_vlans:
+        type: list
+        elements: dict
+      routeros_vlan_interfaces:
+        type: list
+        elements: dict
+      routeros_vlan_interface_list_members:
+        type: list
+        elements: dict
+      routeros_vlan_addresses:
+        type: list
+        elements: dict
+
+# eof

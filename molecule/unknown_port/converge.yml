@@ -1,0 +1,34 @@
+---
+# roles/ansible_role_routeros_vlan/molecule/unknown_port/converge.yml
+
+- name: Converge
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api }}"
+  tasks:
+    - name: converge | Refuse a bridge port that does not exist
+      block:
+        - name: converge | Configure a bridge port that does not exist
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+          vars:
+            routeros_vlan_interfaces: []
+            routeros_vlan_interface_list_members: []
+            routeros_vlan_addresses: []
+            routeros_vlan_access_ports: []
+            routeros_vlan_trunk_ports:
+              - interface: "ether99"
+                bridge: "BR_VLAN"
+                trusted: true
+
+        - name: converge | Fail when RouterOS accepted the port
+          ansible.builtin.fail:
+            msg: RouterOS accepted the port.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] is search('input does not match any value of interface')
+
+# eof

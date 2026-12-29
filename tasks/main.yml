@@ -1,0 +1,32 @@
+---
+# roles/ansible_role_routeros_vlan/tasks/main.yml
+
+- name: main | Include variables configuration
+  ansible.builtin.include_tasks:
+    file: variables.yml
+    apply:
+      tags: [vlan, always]
+  tags: [vlan, always]
+
+- name: main | Include bridge configuration
+  ansible.builtin.include_tasks:
+    file: bridge.yml
+    apply:
+      tags: [vlan, bridge]
+  tags: [vlan, bridge]
+
+- name: main | Include VLAN interface configuration
+  ansible.builtin.include_tasks:
+    file: vlan_interface.yml
+    apply:
+      tags: [vlan, vlan_interface]
+  tags: [vlan, vlan_interface]
+
+- name: main | Include address configuration
+  ansible.builtin.include_tasks:
+    file: address.yml
+    apply:
+      tags: [vlan, address]
+  tags: [vlan, address]
+
+# eof

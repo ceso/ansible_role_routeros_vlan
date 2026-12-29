@@ -1,0 +1,129 @@
+---
+# roles/ansible_role_routeros_vlan/tasks/variables.yml
+
+# Reserved ports
+- name: variables | Validate management ports
+  ansible.builtin.assert:
+    that:
+      - routeros_vlan_management_ports | length > 0
+      - "'' not in routeros_vlan_management_ports"
+    fail_msg: routeros_vlan_management_ports must list the MGMT and LocalOOB ports.
+    quiet: true
+
+# Bridge
+- name: variables | Validate that bridge ports are set
+  ansible.builtin.assert:
+    that:
+      - (routeros_vlan_trunk_ports + routeros_vlan_access_ports) | length > 0
+    fail_msg: routeros_vlan_trunk_ports or routeros_vlan_access_ports must have at least one port.
+    quiet: true
+
+- name: variables | Validate VLAN table
+  ansible.builtin.assert:
+    that:
+      - item['bridge'] == __routeros_vlan_bridge_name
+      - item['vlan-ids'] is integer
+      - item['vlan-ids'] >= 2
+      - item['vlan-ids'] <= 4094
+    fail_msg: routeros_vlan_bridge_vlans needs bridge {{ __routeros_vlan_bridge_name }} and one vlan-ids from 2 to 4094.
+    quiet: true
+  loop: "{{ routeros_vlan_bridge_vlans }}"
+  loop_control:
+    label: "{{ item['vlan-ids'] }}"
+
+- name: variables | Validate ports of the VLAN table
+  ansible.builtin.assert:
+    that:
+      - (item['tagged'] | default('')).split(',') | intersect(routeros_vlan_management_ports) | length == 0
+      - (item['untagged'] | default('')).split(',') | intersect(routeros_vlan_management_ports) | length == 0
+    fail_msg: routeros_vlan_bridge_vlans must never name a management port in tagged or untagged.
+    quiet: true
+  loop: "{{ routeros_vlan_bridge_vlans }}"
+  loop_control:
+    label: "{{ item['vlan-ids'] }}"
+
+- name: variables | Validate bridge ports
+  ansible.builtin.assert:
+    that:
+      - item['interface'] not in routeros_vlan_management_ports
+      - item['interface'] != routeros_vlan_wan_port
+      - item['bridge'] == __routeros_vlan_bridge_name
+      - item['ingress-filtering'] is not defined
+    fail_msg: >-
+      routeros_vlan_trunk_ports and routeros_vlan_access_ports need bridge {{ __routeros_vlan_bridge_name }}, never a management port or the WAN port,
+      and must not set ingress-filtering.
+    quiet: true
+  loop: "{{ routeros_vlan_trunk_ports + routeros_vlan_access_ports }}"
+  loop_control:
+    label: "{{ item['interface'] }}"
+
+- name: variables | Validate VLANs of the access ports
+  ansible.builtin.assert:
+    that:
+      - item['pvid'] in routeros_vlan_bridge_vlans | map(attribute='vlan-ids')
+    fail_msg: routeros_vlan_access_ports needs the pvid of a VLAN of routeros_vlan_bridge_vlans.
+    quiet: true
+  loop: "{{ routeros_vlan_access_ports }}"
+  loop_control:
+    label: "{{ item['interface'] }}"
+
+# * Without a trusted port DHCP snooping drops the replies of the router
+# * Only the router has VLAN interfaces, it is the DHCP server itself and needs no trusted port
+- name: variables | Validate DHCP snooping
+  ansible.builtin.assert:
+    that:
+      - true in (routeros_vlan_trunk_ports + routeros_vlan_access_ports) | map(attribute='trusted', default=false)
+    fail_msg: routeros_vlan_trunk_ports needs trusted true on the port that faces the DHCP server.
+    quiet: true
+  when:
+    - routeros_vlan_configure_dhcp_snooping | bool
+    - routeros_vlan_interfaces | length == 0
+
+# VLAN interfaces
+- name: variables | Validate VLAN interfaces
+  ansible.builtin.assert:
+    that:
+      - item['name'] is match(__routeros_vlan_interface_name_regex)
+      - item['interface'] == __routeros_vlan_bridge_name
+      - item['vlan-id'] in routeros_vlan_bridge_vlans | map(attribute='vlan-ids')
+    fail_msg: routeros_vlan_interfaces needs a name VLAN<ID>_<NAME>, interface {{ __routeros_vlan_bridge_name }} and a vlan-id of routeros_vlan_bridge_vlans.
+    quiet: true
+  loop: "{{ routeros_vlan_interfaces }}"
+  loop_control:
+    label: "{{ item['name'] }}"
+
+- name: variables | Validate the bridge in the VLAN table
+  ansible.builtin.assert:
+    that:
+      - __routeros_vlan_bridge_name in (routeros_vlan_bridge_vlans | selectattr('vlan-ids', 'equalto', item['vlan-id']) | map(attribute='tagged', default='') | join(',')).split(',')
+    fail_msg: routeros_vlan_bridge_vlans needs {{ __routeros_vlan_bridge_name }} in tagged for every VLAN of routeros_vlan_interfaces.
+    quiet: true
+  loop: "{{ routeros_vlan_interfaces }}"
+  loop_control:
+    label: "{{ item['name'] }}"
+
+# Interface lists
+- name: variables | Validate interface list members
+  ansible.builtin.assert:
+    that:
+      - item['interface'] in routeros_vlan_interfaces | map(attribute='name')
+    fail_msg: routeros_vlan_interface_list_members must only name interfaces of routeros_vlan_interfaces.
+    quiet: true
+  loop: "{{ routeros_vlan_interface_list_members }}"
+  loop_control:
+    label: "{{ item['interface'] }}"
+
+# IP addresses
+- name: variables | Validate VLAN addresses
+  ansible.builtin.assert:
+    that:
+      - item['interface'] in routeros_vlan_interfaces | map(attribute='name')
+      - item['address'] is search('/')
+      - item['address'] | ansible.utils.ipaddr('host/prefix') is truthy
+    fail_msg: routeros_vlan_addresses needs an interface of routeros_vlan_interfaces and a host address with its prefix, e.g. 10.0.10.1/24.
+    quiet: true
+  loop: "{{ routeros_vlan_addresses }}"
+  loop_control:
+    label: "{{ item['interface'] }}"
+
+# eof

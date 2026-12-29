@@ -1,0 +1,375 @@
+---
+# roles/ansible_role_routeros_vlan/molecule/validation/converge.yml
+
+- name: Converge
+  hosts: routeros
+  gather_facts: false
+  tasks:
+    - name: converge | Accept valid input
+      ansible.builtin.include_role:
+        name: ansible_role_routeros_vlan
+        tasks_from: variables.yml
+
+    - name: converge | Refuse no bridge ports
+      block:
+        - name: converge | Validate no bridge ports
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_trunk_ports: []
+            routeros_vlan_access_ports: []
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_vlan_trunk_ports or routeros_vlan_access_ports must have at least one port.'
+
+    - name: converge | Refuse no management ports
+      block:
+        - name: converge | Validate no management ports
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_management_ports: []
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_vlan_management_ports must list the MGMT and LocalOOB ports.'
+
+    - name: converge | Refuse a VLAN range in the VLAN table
+      block:
+        - name: converge | Validate a VLAN range in the VLAN table
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_bridge_vlans:
+              - comment: "VLAN310_OFFICE"
+                bridge: "BR_VLAN"
+                vlan-ids: "310-320"
+                tagged: "BR_VLAN,ether2"
+                untagged: "ether3"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_bridge_vlans needs bridge BR_VLAN and one vlan-ids from 2 to 4094.'
+
+    - name: converge | Refuse a tagged management port
+      block:
+        - name: converge | Validate a tagged management port
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_bridge_vlans:
+              - comment: "VLAN310_OFFICE"
+                bridge: "BR_VLAN"
+                vlan-ids: 310
+                tagged: "BR_VLAN,ether1"
+                untagged: "ether3"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_bridge_vlans must never name a management port in tagged or untagged.'
+
+    - name: converge | Refuse an untagged management port
+      block:
+        - name: converge | Validate an untagged management port
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_bridge_vlans:
+              - comment: "VLAN310_OFFICE"
+                bridge: "BR_VLAN"
+                vlan-ids: 310
+                tagged: "BR_VLAN,ether2"
+                untagged: "ether1"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_bridge_vlans must never name a management port in tagged or untagged.'
+
+    - name: converge | Refuse a management port in the bridge
+      block:
+        - name: converge | Validate a management port in the bridge
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_trunk_ports:
+              - interface: "ether1"
+                bridge: "BR_VLAN"
+                trusted: true
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_trunk_ports and routeros_vlan_access_ports need bridge BR_VLAN, never a management port or the WAN port, and must not set ingress-filtering.'
+
+    - name: converge | Refuse the WAN port in the bridge
+      block:
+        - name: converge | Validate the WAN port in the bridge
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_trunk_ports:
+              - interface: "ether4"
+                bridge: "BR_VLAN"
+                trusted: true
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_trunk_ports and routeros_vlan_access_ports need bridge BR_VLAN, never a management port or the WAN port, and must not set ingress-filtering.'
+
+    - name: converge | Refuse a port of another bridge
+      block:
+        - name: converge | Validate a port of another bridge
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_trunk_ports:
+              - interface: "ether2"
+                bridge: "BR_MGMT"
+                trusted: true
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_trunk_ports and routeros_vlan_access_ports need bridge BR_VLAN, never a management port or the WAN port, and must not set ingress-filtering.'
+
+    - name: converge | Refuse a port without ingress filtering
+      block:
+        - name: converge | Validate a port without ingress filtering
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_trunk_ports:
+              - interface: "ether2"
+                bridge: "BR_VLAN"
+                ingress-filtering: false
+                trusted: true
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_trunk_ports and routeros_vlan_access_ports need bridge BR_VLAN, never a management port or the WAN port, and must not set ingress-filtering.'
+
+    - name: converge | Refuse an access port of an unknown VLAN
+      block:
+        - name: converge | Validate an access port of an unknown VLAN
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_access_ports:
+              - interface: "ether3"
+                bridge: "BR_VLAN"
+                pvid: 330
+                trusted: false
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_access_ports needs the pvid of a VLAN of routeros_vlan_bridge_vlans.'
+
+    - name: converge | Refuse DHCP snooping without a trusted port
+      block:
+        - name: converge | Validate DHCP snooping without a trusted port
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_trunk_ports: []
+            routeros_vlan_interfaces: []
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_vlan_trunk_ports needs trusted true on the port that faces the DHCP server.'
+
+    - name: converge | Refuse a VLAN interface with another name
+      block:
+        - name: converge | Validate a VLAN interface with another name
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_interfaces:
+              - name: "OFFICE"
+                interface: "BR_VLAN"
+                vlan-id: 310
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_interfaces needs a name VLAN<ID>_<NAME>, interface BR_VLAN and a vlan-id of routeros_vlan_bridge_vlans.'
+
+    - name: converge | Refuse a VLAN interface of an unknown VLAN
+      block:
+        - name: converge | Validate a VLAN interface of an unknown VLAN
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_interfaces:
+              - name: "VLAN310_OFFICE"
+                interface: "BR_VLAN"
+                vlan-id: 330
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_interfaces needs a name VLAN<ID>_<NAME>, interface BR_VLAN and a vlan-id of routeros_vlan_bridge_vlans.'
+
+    - name: converge | Refuse a management port in an interface list
+      block:
+        - name: converge | Validate a management port in an interface list
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_interface_list_members:
+              - list: "VLAN"
+                interface: "ether1"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_interface_list_members must only name interfaces of routeros_vlan_interfaces.'
+
+    - name: converge | Refuse an address on a management port
+      block:
+        - name: converge | Validate an address on a management port
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_addresses:
+              - interface: "ether1"
+                address: "203.0.113.1/26"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_addresses needs an interface of routeros_vlan_interfaces and a host address with its prefix, e.g. 10.0.10.1/24.'
+
+    - name: converge | Refuse a network as address
+      block:
+        - name: converge | Validate a network as address
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_addresses:
+              - interface: "VLAN310_OFFICE"
+                address: "203.0.113.0/26"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_addresses needs an interface of routeros_vlan_interfaces and a host address with its prefix, e.g. 10.0.10.1/24.'
+
+    - name: converge | Refuse a VLAN interface without the bridge in the VLAN table
+      block:
+        - name: converge | Validate a VLAN interface without the bridge in the VLAN table
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_vlan
+            tasks_from: variables.yml
+          vars:
+            routeros_vlan_bridge_vlans:
+              - comment: "VLAN310_OFFICE"
+                bridge: "BR_VLAN"
+                vlan-ids: 310
+                tagged: "ether2"
+                untagged: "ether3"
+              - comment: "VLAN320_LAB"
+                bridge: "BR_VLAN"
+                vlan-ids: 320
+                tagged: "BR_VLAN,ether2"
+                untagged: ""
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_vlan_bridge_vlans needs BR_VLAN in tagged for every VLAN of routeros_vlan_interfaces.'
+
+# eof

@@ -1,0 +1,75 @@
+---
+# roles/ansible_role_routeros_vlan/molecule/vlan_remove/verify.yml
+
+- name: Verify
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api }}"
+  tasks:
+    - name: verify | Read VLAN interfaces
+      community.routeros.api_info:
+        path: interface vlan
+        hide_defaults: false
+      register: __molecule_vlan_interface_result
+
+    - name: verify | Check only the other VLAN interface is left
+      ansible.builtin.assert:
+        that:
+          - __molecule_vlan_interface_result['result'] | map(attribute='name') == ['VLAN310_OFFICE']
+
+    - name: verify | Read VLAN table
+      community.routeros.api_info:
+        path: interface bridge vlan
+        hide_defaults: false
+      register: __molecule_bridge_vlan_result
+
+    - name: verify | Check only the other VLAN is in the VLAN table
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_vlan_result['result'] | map(attribute='comment') == ['VLAN310_OFFICE']
+
+    - name: verify | Read members of the interface lists
+      community.routeros.api_info:
+        path: interface list member
+        hide_defaults: false
+      register: __molecule_interface_list_member_result
+
+    - name: verify | Check only the other VLAN is in the interface lists
+      ansible.builtin.assert:
+        that:
+          - __molecule_interface_list_member_result['result'] | map(attribute='interface') | unique == ['VLAN310_OFFICE']
+
+    - name: verify | Read addresses
+      community.routeros.api_info:
+        path: ip address
+        hide_defaults: false
+      register: __molecule_address_result
+
+    - name: verify | Check only the address of the VLAN is removed
+      ansible.builtin.assert:
+        that:
+          - __molecule_address_result['result'] | rejectattr('interface', 'equalto', 'ether1') | map(attribute='interface') | sort == ['BR_LOCALOOB', 'VLAN310_OFFICE']
+
+    - name: verify | Read bridge ports
+      community.routeros.api_info:
+        path: interface bridge port
+        hide_defaults: false
+      register: __molecule_bridge_port_result
+
+    - name: verify | Check hardware offload is on again
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_port_result['result'] | rejectattr('hw') | length == 0
+
+    - name: verify | Check ingress filtering is on again
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_port_result['result'] | rejectattr('ingress-filtering') | length == 0
+
+    - name: verify | Check the port that is not in the list is removed
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_port_result['result'] | map(attribute='interface') | sort == ['ether2', 'ether3']
+
+# eof
