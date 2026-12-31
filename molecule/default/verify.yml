@@ -20,6 +20,7 @@
           - __molecule_bridge_result['result'][0]['vlan-filtering']
           - __molecule_bridge_result['result'][0]['ingress-filtering']
           - __molecule_bridge_result['result'][0]['frame-types'] == 'admit-only-vlan-tagged'
+          - __molecule_bridge_result['result'][0]['pvid'] == 666
           - __molecule_bridge_result['result'][0]['protocol-mode'] == 'none'
           - __molecule_bridge_result['result'][0]['dhcp-snooping']
           - not __molecule_bridge_result['result'][0]['disabled']

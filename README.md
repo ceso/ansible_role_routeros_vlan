@@ -45,7 +45,7 @@ None.
 
 # Example Playbook
 
-A switch with a trunk to the router on `ether1` and VLAN 310 on `ether2`. The role sets `pvid` 666, an unused VLAN, on trunk ports.
+A switch with a trunk to the router on `ether1` and VLAN 310 on `ether2`. The role sets `pvid` 666, an unused VLAN, on trunk ports and on the bridge itself.
 
 ```yaml
 - name: Configure RouterOS VLANs

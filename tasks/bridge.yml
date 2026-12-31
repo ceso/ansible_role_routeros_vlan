@@ -11,6 +11,7 @@
         vlan-filtering: true
         ingress-filtering: true
         frame-types: "admit-only-vlan-tagged"
+        pvid: "{{ __routeros_vlan_blackhole_pvid }}"
         dhcp-snooping: "{{ routeros_vlan_configure_dhcp_snooping | bool }}"
 
 # * The ports of the other bridges are left as they are
